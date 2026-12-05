@@ -1,0 +1,2 @@
+source D:/doan/demo1/esp32s3-face-attendance/firmware/build/gdbinit/symbols
+source D:/doan/demo1/esp32s3-face-attendance/firmware/build/gdbinit/connect

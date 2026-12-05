@@ -1,0 +1,22 @@
+NANG CAP BO ARDUINO - MFRC522 DOC TRUC TIEP BOI ESP32-S3
+
+1. Phan firmware moi nam trong esp32s3-face-attendance/firmware.
+2. Arduino Nano va sketch arduino_rfid.ino khong con duoc firmware ESP-IDF su dung.
+3. MFRC522 dung chung SPI2_HOST voi TFT ILI9341.
+   MFRC522 SDA/SS -> GPIO1
+   MFRC522 SCK    -> GPIO21 (chung SCK TFT)
+   MFRC522 MOSI   -> GPIO47 (chung MOSI TFT)
+   MFRC522 MISO   -> GPIO2
+   MFRC522 RST    -> 3V3 (keo len)
+   MFRC522 3.3V   -> 3V3; GND -> GND; IRQ bo trong.
+4. GPIO1/GPIO2 duoc tai su dung sau khi bo UART1 noi Arduino.
+5. Bat buoc co microSD FAT32 trong khe tren board. Danh sach the duoc luu tai /sdcard/rfid.csv.
+6. Website: chon nguoi da dang ky khuon mat -> Gan the -> dua the vao MFRC522.
+7. Diem danh chi thanh cong neu khuon mat va UID cua cung mot nguoi duoc xac nhan trong cua so 10 giay.
+8. Khong format the SD; firmware khong tu dong format neu mount loi.
+
+LUU Y KIEM THU
+- Day la ban source patch; chua duoc build bang ESP-IDF trong moi truong tao file nay.
+- Chua nap firmware va chua kiem tra phan cung thuc te. Can build trong ESP-IDF 5.4.x, kiem tra log MFRC522 VersionReg va thu doc UID truoc khi su dung diem danh that.
+- Driver MFRC522 trong ban nay xu ly UID 4 byte (MIFARE Classic/Ultralight loai UID 4 byte). The UID 7 byte can bo sung cascade anticollision.
+- RST noi 3V3 de tiet kiem GPIO; co the them reset GPIO neu module cua ban can reset phan cung.

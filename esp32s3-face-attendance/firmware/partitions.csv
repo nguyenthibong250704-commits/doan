@@ -1,0 +1,6 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# The partition table itself occupies 0x9000-0x9FFF, so nvs starts at 0xA000.
+nvs,       data,  nvs,      0xA000,   20K,
+phy_init,  data,  phy,      0xF000,   4K,
+factory,   app,   factory,  0x10000,  4352K,
+storage,   data,  fat,      ,         1M,

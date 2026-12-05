@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng ký khuôn mặt</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e2e5ea;--accent:#2563eb;--ok:#16a34a;--bad:#dc2626;--warn:#d97706}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--text:#e7eaf0;--muted:#98a2b3;--line:#2b3340;--accent:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.dot.on{background:var(--ok)}
+main{display:grid;gap:14px;padding:0 16px 24px;max-width:860px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:650}
+#stage{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:8px;overflow:hidden}
+#stage img,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.muted{color:var(--muted)}
+.big{font-size:20px;font-weight:650}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+button,input[type=text],input[type=number]{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff}
+button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+button.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+input[type=text]{min-width:0;flex:1}
+input[type=number]{width:70px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-top:1px solid var(--line)}
+td:last-child{text-align:right}
+ul{list-style:none;margin:0;padding:0}
+li{padding:5px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+li:first-child{border-top:0}
+#log{max-height:220px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;margin-top:8px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+label.file{display:inline-block}
+input[type=file]{max-width:100%}
+.col{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+  <span id="conn" class="dot" title="Kết nối với ESP32-S3"></span>
+  <h1>Đăng ký khuôn mặt</h1>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Camera trực tiếp</h2>
+    <div id="stage"><img id="cam" alt="Hình từ camera ESP32-S3"></div>
+    <div class="row">
+      <span id="camstate" class="muted">Đang kết nối...</span>
+      <button id="camtoggle" class="ghost" style="margin-left:auto">Tắt camera</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Dữ liệu đã đăng ký <span id="count" class="muted"></span></h2>
+    <table id="people"><thead><tr><th>Họ tên</th><th>Khuôn mặt</th><th>UID RFID</th><th>Thao tác</th></tr></thead><tbody></tbody></table>
+    <div class="row"><button id="clear" class="danger" style="margin-left:auto">Xoá toàn bộ</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Thêm người mới</h2>
+    <div class="muted">Nhập họ tên và chọn 3 đến 10 ảnh rõ mặt của người đó (nhìn thẳng, đủ sáng, có thể thêm vài ảnh hơi nghiêng).
+      Ảnh được thu nhỏ ngay trên trình duyệt rồi gửi cho ESP32-S3; thiết bị chỉ lưu đặc trưng khuôn mặt, không lưu ảnh.</div>
+    <div class="row">
+      <input id="pname" type="text" placeholder="Họ tên, ví dụ: Nguyễn Phan Đạt">
+    </div>
+    <div class="row">
+      <input id="pfiles" type="file" accept="image/*" multiple>
+      <button id="pgo">Tải lên</button>
+    </div>
+
+    <h2 style="margin-top:18px">Hoặc tải cả thư mục</h2>
+    <div class="muted">Chọn thư mục dataset, mỗi người một thư mục con và tên thư mục là họ tên
+      (ví dụ <code>dataset/Nguyen_Van_A/1.jpg</code>).</div>
+    <div class="row">
+      <label class="file"><input id="dir" type="file" webkitdirectory multiple></label>
+    </div>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const MAXSIDE = 320;
+
+function setConn(on){ $('#conn').classList.toggle('on', on); }
+function log(msg, cls){
+  const el = $('#log');
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({cache:'no-store'}, opts || {}));
+  return r.json();
+}
+
+// ----------------------------------------------------------- people list
+async function loadPeople(){
+  try {
+    const p = await api('/api/people');
+    setConn(true);
+    $('#count').textContent = '(' + p.people.length + ' người, ' + p.total + '/' + p.max + ' mẫu)';
+    const t = $('#people').querySelector('tbody'); t.textContent = '';
+    if (!p.people.length){
+      const tr = t.insertRow(); const td = tr.insertCell(); td.className = 'muted'; td.textContent = 'Chưa có ai.';
+    }
+    for (const x of p.people){
+      const tr = t.insertRow();
+      const c1 = tr.insertCell(); c1.textContent = x.n.replace(/_/g, ' ');
+      const c2 = tr.insertCell(); c2.className = 'muted'; c2.textContent = x.c + ' mẫu';
+      const c3 = tr.insertCell(); c3.className = 'muted'; c3.textContent = x.uid || 'Chưa liên kết';
+      const c4 = tr.insertCell();
+      const link = document.createElement('button'); link.textContent = x.uid ? 'Đổi thẻ' : 'Gắn thẻ';
+      link.onclick = async () => {
+        const armed = await api('/api/rfid_arm?name=' + encodeURIComponent(x.n), {method:'POST'});
+        if (!armed.ok) { log('Không thể đăng ký thẻ: ' + (armed.error || 'lỗi thiết bị')); return; }
+        log('Đưa thẻ RFID của ' + x.n + ' vào đầu đọc...');
+        const until = Date.now() + 30000;
+        while (Date.now() < until) {
+          await new Promise(r => setTimeout(r, 500));
+          const st = await api('/api/rfid_status');
+          if (st.done) { log(st.uid ? ('Đã liên kết UID ' + st.uid + ' với ' + x.n) : ('Lỗi: ' + (st.error || 'không đọc được thẻ'))); loadPeople(); return; }
+        }
+        await api('/api/rfid_cancel', {method:'POST'}); log('Hết thời gian chờ quét thẻ.');
+      };
+      const del = document.createElement('button'); del.className = 'danger'; del.textContent = 'Xoá';
+      del.onclick = async () => {
+        if (!confirm('Xoá "' + x.n + '"?')) return;
+        await api('/api/delete?name=' + encodeURIComponent(x.n), {method: 'POST'}); loadPeople();
+      };
+      c4.append(link, del);
+    }
+  } catch (e) { setConn(false); }
+}
+
+// ------------------------------------------------------------ uploading
+async function toJpeg(file){
+  const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  const sc = Math.min(1, MAXSIDE / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * sc)), h = Math.max(1, Math.round(bmp.height * sc));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+}
+
+let uploading = false;
+async function uploadItems(items){
+  if (uploading || !items.length) return;
+  uploading = true;
+  let ok = 0, bad = 0;
+  log('Bắt đầu tải ' + items.length + ' ảnh...');
+  for (let i = 0; i < items.length; i++){
+    const it = items[i];
+    const label = '[' + (i + 1) + '/' + items.length + '] ' + it.name + ' / ' + it.file.name;
+    try {
+      const blob = await toJpeg(it.file);
+      const j = await api('/api/enroll_image?name=' + encodeURIComponent(it.name), {
+        method: 'POST', headers: {'Content-Type': 'image/jpeg'}, body: blob});
+      if (j.ok){
+        ok++;
+        log(label + ': OK (độ tin cậy mặt ' + j.score.toFixed(2) + (j.faces > 1 ? ', ảnh có ' + j.faces + ' mặt, lấy mặt lớn nhất' : '') + ')', 'ok');
+      } else { bad++; log(label + ': bỏ qua – ' + j.error, 'bad'); }
+    } catch (e) { bad++; log(label + ': lỗi – ' + e.message, 'bad'); }
+  }
+  log('Xong: ' + ok + ' ảnh thành công, ' + bad + ' ảnh bị bỏ qua.');
+  uploading = false;
+  loadPeople();
+}
+
+const isImg = f => /\.(jpe?g|png|webp|bmp)$/i.test(f.name) || (f.type || '').startsWith('image/');
+
+$('#dir').onchange = e => {
+  const items = [];
+  for (const f of e.target.files){
+    if (!isImg(f)) continue;
+    const parts = (f.webkitRelativePath || '').split('/');
+    if (parts.length < 2) continue;
+    items.push({name: parts[parts.length - 2], file: f});
+  }
+  if (!items.length){ log('Không tìm thấy ảnh nào trong thư mục đã chọn.', 'bad'); return; }
+  const people = new Set(items.map(i => i.name));
+  log('Thư mục có ' + items.length + ' ảnh của ' + people.size + ' người: ' + [...people].join(', '));
+  uploadItems(items);
+  e.target.value = '';
+};
+
+$('#pgo').onclick = () => {
+  const name = $('#pname').value.trim();
+  const files = [...$('#pfiles').files].filter(isImg);
+  if (!name){ log('Hãy nhập họ tên.', 'bad'); return; }
+  if (!files.length){ log('Hãy chọn ít nhất một ảnh.', 'bad'); return; }
+  uploadItems(files.map(f => ({name, file: f})));
+  $('#pfiles').value = '';
+};
+
+$('#clear').onclick = async () => {
+  if (!confirm('Xoá toàn bộ dữ liệu khuôn mặt trên thiết bị?')) return;
+  await api('/api/clear', {method: 'POST'});
+  log('Đã xoá toàn bộ.'); loadPeople();
+};
+
+// ---- camera trực tiếp: luồng MJPEG nằm ở cổng 81 của ESP32-S3 ----
+const camImg = $('#cam'), camState = $('#camstate');
+const camUrl = `http://${location.hostname}:81/stream`;
+let camOn = true, camTimer = null;
+function camStart(){
+  clearTimeout(camTimer);
+  if (!camOn || document.hidden) return;
+  camState.textContent = 'Đang kết nối...';
+  camImg.src = camUrl + '?t=' + Date.now();   // tham số t để trình duyệt không dùng lại kết nối cũ
+}
+function camStop(msg){
+  camImg.removeAttribute('src');              // đóng kết nối để ESP32-S3 ngừng nén JPEG
+  camState.textContent = msg;
+}
+camImg.onload  = () => { camState.textContent = 'Đang phát'; };
+camImg.onerror = () => {
+  if (!camOn || document.hidden) return;
+  camState.textContent = 'Không nhận được hình, thử lại sau 3 giây...';
+  camTimer = setTimeout(camStart, 3000);
+};
+$('#camtoggle').onclick = () => {
+  camOn = !camOn;
+  $('#camtoggle').textContent = camOn ? 'Tắt camera' : 'Bật camera';
+  camOn ? camStart() : camStop('Đã tắt');
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) camStop('Tạm dừng (tab đang ẩn)'); else if (camOn) camStart();
+});
+camStart();
+
+loadPeople();
+setInterval(loadPeople, 8000);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+## Registry components are added to main's requirements automatically.
+## If the registry version does not match your ESP-DL checkout, replace a
+## dependency with a local path, e.g.
+##   espressif/human_face_detect:
+##     override_path: "/path/to/esp-dl/models/human_face_detect"
+dependencies:
+  idf: ">=5.4"
+  espressif/esp32-camera: "*"
+  espressif/human_face_detect: "*"
+  espressif/human_face_recognition: "*"
+  espressif/esp_lcd_ili9341: "*"

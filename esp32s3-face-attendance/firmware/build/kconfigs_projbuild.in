@@ -1,0 +1,6 @@
+source "D:/Espressif/frameworks/esp-idf-v5.4.4/components/bootloader/Kconfig.projbuild"
+source "D:/Espressif/frameworks/esp-idf-v5.4.4/components/esp_app_format/Kconfig.projbuild"
+source "D:/Espressif/frameworks/esp-idf-v5.4.4/components/esp_rom/Kconfig.projbuild"
+source "D:/Espressif/frameworks/esp-idf-v5.4.4/components/esptool_py/Kconfig.projbuild"
+source "D:/Espressif/frameworks/esp-idf-v5.4.4/components/partition_table/Kconfig.projbuild"
+source "D:/doan/demo1/esp32s3-face-attendance/firmware/main/Kconfig.projbuild"

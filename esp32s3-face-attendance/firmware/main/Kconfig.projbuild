@@ -1,0 +1,165 @@
+menu "Attendance (face + RFID)"
+
+    comment "Ngưỡng nhận diện, WiFi, Google Sheets: sửa trong main/app_config.hpp"
+
+    menu "Camera pins (default: ESP32-S3-EYE / Freenove ESP32-S3-WROOM CAM layout)"
+        config ATT_CAM_PIN_PWDN
+            int "PWDN"
+            default -1
+        config ATT_CAM_PIN_RESET
+            int "RESET"
+            default -1
+        config ATT_CAM_PIN_XCLK
+            int "XCLK"
+            default 15
+        config ATT_CAM_PIN_SIOD
+            int "SIOD (SCCB SDA)"
+            default 4
+        config ATT_CAM_PIN_SIOC
+            int "SIOC (SCCB SCL)"
+            default 5
+        config ATT_CAM_PIN_D0
+            int "D0 (Y2)"
+            default 11
+        config ATT_CAM_PIN_D1
+            int "D1 (Y3)"
+            default 9
+        config ATT_CAM_PIN_D2
+            int "D2 (Y4)"
+            default 8
+        config ATT_CAM_PIN_D3
+            int "D3 (Y5)"
+            default 10
+        config ATT_CAM_PIN_D4
+            int "D4 (Y6)"
+            default 12
+        config ATT_CAM_PIN_D5
+            int "D5 (Y7)"
+            default 18
+        config ATT_CAM_PIN_D6
+            int "D6 (Y8)"
+            default 17
+        config ATT_CAM_PIN_D7
+            int "D7 (Y9)"
+            default 16
+        config ATT_CAM_PIN_VSYNC
+            int "VSYNC"
+            default 6
+        config ATT_CAM_PIN_HREF
+            int "HREF"
+            default 7
+        config ATT_CAM_PIN_PCLK
+            int "PCLK"
+            default 13
+    endmenu
+
+    config ATT_CAM_RGB565_BIG_ENDIAN
+        bool "Camera RGB565 frames are big-endian"
+        default y
+        help
+            esp32-camera normally delivers RGB565 with the high byte first.
+            If the picture has wrong colours, try turning this off.
+
+    config ATT_MAX_FEATS
+        int "Maximum number of stored face samples"
+        range 10 2000
+        default 300
+        help
+            Each sample uses about 2 KB in PSRAM and in the 1 MB "storage"
+            flash partition. 300 samples (about 620 KB) leaves room for the
+            filesystem overhead. Enlarge the partition in partitions.csv
+            before raising this.
+
+    menu "Web UI (live view + dataset upload)"
+        config ATT_STREAM_FPS
+            int "Maximum video stream rate (frames/second)"
+            range 1 30
+            default 8
+            help
+                Encoding JPEG costs CPU time, so keep this low if recognition
+                becomes slow while the page is open.
+
+        config ATT_STREAM_JPEG_QUALITY
+            int "Stream JPEG quality (1-100)"
+            range 10 100
+            default 60
+
+        config ATT_UPLOAD_MAX_KB
+            int "Largest accepted uploaded image (KB)"
+            default 300
+    endmenu
+
+    menu "UART link to Arduino"
+        config ATT_LINK_UART_NUM
+            int "UART number"
+            default 1
+        config ATT_LINK_TX_PIN
+            int "TX pin (ESP32-S3 -> Arduino)"
+            default 1
+        config ATT_LINK_RX_PIN
+            int "RX pin (Arduino -> ESP32-S3)"
+            default 2
+        config ATT_LINK_BAUD
+            int "Baud rate"
+            default 9600
+    endmenu
+
+    menu "TFT display (SPI)"
+        config ATT_TFT_ENABLE
+            bool "Enable TFT display"
+            default y
+
+        choice ATT_TFT_DRIVER
+            prompt "Display controller"
+            default ATT_TFT_DRIVER_ILI9341
+            help
+                ST7789 is built into ESP-IDF. ILI9341 needs one extra component:
+                run  idf.py add-dependency "espressif/esp_lcd_ili9341"
+            config ATT_TFT_DRIVER_ST7789
+                bool "ST7789 (240x320, 240x240 ...)"
+            config ATT_TFT_DRIVER_ILI9341
+                bool "ILI9341 (240x320)"
+        endchoice
+
+        config ATT_TFT_WIDTH
+            int "Screen width in landscape (pixels)"
+            default 320
+            help
+                320x240 panels show the camera picture 1:1. Other sizes
+                (for example 240x240) are scaled with black bars.
+
+        config ATT_TFT_HEIGHT
+            int "Screen height in landscape (pixels)"
+            default 240
+
+        # Chan SPI cua TFT nam trong main/pins.hpp (co so do noi day).
+
+        config ATT_TFT_SPI_MHZ
+            int "SPI clock (MHz)"
+            range 10 80
+            default 40
+
+        config ATT_TFT_SWAP_XY
+            bool "Swap X/Y (landscape)"
+            default y
+        config ATT_TFT_MIRROR_X
+            bool "Mirror X"
+            default y
+        config ATT_TFT_MIRROR_Y
+            bool "Mirror Y"
+            default n
+        config ATT_TFT_INVERT
+            bool "Invert colours"
+            default y if ATT_TFT_DRIVER_ST7789
+            default n
+        config ATT_TFT_BGR
+            bool "BGR colour order"
+            default y if ATT_TFT_DRIVER_ILI9341
+            default n
+        config ATT_TFT_MAX_FPS
+            int "Maximum refresh rate (frames/second)"
+            range 1 30
+            default 12
+    endmenu
+
+endmenu
